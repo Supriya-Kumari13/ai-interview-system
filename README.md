@@ -6,10 +6,8 @@ AI Interview System is an AI-based application being developed to automate and i
 
 ```text
 ai-interview-system/
-├── backend/       # FastAPI backend
-├── frontend/      # Frontend application
-├── database/      # Database files and migrations
-├── venv/          # Local Python virtual environment
+├── backend/       # FastAPI backend and static dashboard
+├── database/      # SQLite database
 └── README.md
 ```
 
@@ -18,6 +16,8 @@ ai-interview-system/
 The backend is built with FastAPI and Uvicorn. The current API root endpoint is available:
 
 - `GET /` - Returns the API status message
+- `GET /dashboard` - Opens the interview progress dashboard
+- `GET /dashboard/data` - Returns dashboard metrics as JSON
 - API documentation: `http://127.0.0.1:8000/docs`
 
 ## Requirements
@@ -52,11 +52,11 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\venv\Scripts\Activate.ps1
 ```
 
-### 3. Configure Gemini
+### 3. Configure an LLM provider
 
-Copy `.env.example` to `.env` and replace `add_your_key_here` with a Gemini API key. Keep `.env` private; it is ignored by Git. Do not paste the key into chat or commit it.
+Copy `.env.example` to `.env`, set `LLM_PROVIDER` to `gemini`, `groq`, or `openrouter`, and add the matching API key and optional model setting. Keep `.env` private; it is ignored by Git. Do not paste keys into chat or commit them.
 
-Answer evaluation sends the interview question, reference answer, and candidate answer to Gemini for processing. The request opts out of Gemini server-side interaction storage.
+Answer evaluation uses the selected provider. Gemini requests opt out of server-side interaction storage. Provider, model, latency, token usage when returned by the provider, and call outcome are recorded in the SQLite `llm_call_logs` table.
 
 ## Run the Backend
 
@@ -80,11 +80,10 @@ Default backend URLs:
 
 ## Development Status
 
-The basic FastAPI backend setup is complete. Frontend development, database integration, and AI interview features are currently in progress.
+The FastAPI and SQLite backend, configurable LLM evaluation, question generation, explainable skill-gap diagnosis, call telemetry, and a basic dashboard are implemented. A richer frontend is in progress.
 
 ## Planned Features
 
-- AI-generated interview questions
 - Interviews based on resumes and job descriptions
 - Text or voice-based answers
 - Candidate performance feedback

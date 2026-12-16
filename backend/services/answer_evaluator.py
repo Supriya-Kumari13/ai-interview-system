@@ -1,13 +1,13 @@
 import json
-import os
 
-from dotenv import load_dotenv
-from google import genai
-from google.genai.errors import APIError
-from google.genai._interactions_errors import APIError as InteractionsAPIError
 from pydantic import BaseModel, Field, ValidationError
+from sqlalchemy.orm import Session
 
-load_dotenv()
+from backend.services.llm_provider import (
+    LLMConfigurationError,
+    LLMProviderError,
+    generate_structured_response,
+)
 
 
 class AnswerEvaluation(BaseModel):
@@ -46,13 +46,8 @@ def evaluate_answer(
     competency: str | None,
     reference_answer: str | None,
     candidate_answer: str,
+    db: Session,
 ) -> AnswerEvaluation:
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise EvaluationConfigurationError(
-            "GEMINI_API_KEY is missing. Add it to the local .env file."
-        )
-
     prompt_data = {
         "question": question,
         "competency": competency,
@@ -70,30 +65,26 @@ def evaluate_answer(
         f"Interview data:\n{json.dumps(prompt_data, ensure_ascii=False)}"
     )
 
-    client = genai.Client(api_key=api_key)
     try:
-        interaction = client.interactions.create(
-            model=os.getenv("GEMINI_MODEL", "gemini-4-hydrogen"),
-            input=prompt,
-            response_format={
-                "type": "text",
-                "mime_type": "application/json",
-                "schema": AnswerEvaluation.model_json_schema(),
-            },
-            store=False,
+        response = generate_structured_response(
+            prompt=prompt,
+            response_schema=AnswerEvaluation.model_json_schema(),
+            purpose="answer_evaluation",
+            db=db,
         )
-    except (APIError, InteractionsAPIError) as exc:
+    except LLMConfigurationError as exc:
+        raise EvaluationConfigurationError(str(exc)) from exc
+    except LLMProviderError as exc:
         raise EvaluationProviderError(
-            "Gemini could not evaluate the answer. It may be temporarily "
-            "unavailable; try again later and check the API key, model, and quota."
+            "The configured LLM provider could not evaluate the answer."
         ) from exc
 
-    if not interaction.output_text:
-        raise EvaluationProviderError("Gemini returned an empty evaluation.")
+    if not response.output_text:
+        raise EvaluationProviderError("The LLM provider returned an empty evaluation.")
 
     try:
-        return AnswerEvaluation.model_validate_json(interaction.output_text)
+        return AnswerEvaluation.model_validate_json(response.output_text)
     except ValidationError as exc:
         raise EvaluationProviderError(
-            "Gemini returned an evaluation in an invalid format."
+            "The LLM provider returned an evaluation in an invalid format."
         ) from exc

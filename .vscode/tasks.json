@@ -1,0 +1,18 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run AI Interview Backend",
+			"type": "shell",
+			"command": "/Users/vishal/Mahi/Workspace/ai-interview-system/.venv/bin/python",
+			"args": [
+				"-m",
+				"uvicorn",
+				"backend.main:app",
+				"--reload"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		}
+	]
+}

@@ -1,5 +1,8 @@
+from pathlib import Path
+
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
@@ -10,6 +13,19 @@ from backend.services.answer_evaluator import (
     EvaluationConfigurationError,
     EvaluationProviderError,
     evaluate_answer,
+)
+from backend.services.llm_provider import LLMConfigurationError, LLMProviderError
+from backend.services.question_generator import (
+    QuestionGenerationError,
+    generate_questions,
+)
+from backend.services.skill_gap_diagnostician import (
+    SkillGapDiagnosis,
+    diagnose_skill_gap,
+)
+from backend.services.dashboard_summary import (
+    DashboardSummary,
+    build_dashboard_summary,
 )
 
 app = FastAPI(title="AI Interview System API")
@@ -45,6 +61,15 @@ class QuestionResponse(BaseModel):
     role: str | None
     reference_answer: str | None
 
+
+class QuestionGenerationRequest(BaseModel):
+    role: str = Field(min_length=1, max_length=120)
+    skills: list[str] = Field(min_length=1, max_length=10)
+    experience_years: float = Field(ge=0, le=50)
+    experience_summary: str | None = Field(default=None, max_length=2000)
+    question_count: int = Field(default=5, ge=1, le=10)
+
+
 class InterviewCreate(BaseModel):
     role: str = Field(min_length=1)
     skill: str = Field(min_length=1)
@@ -74,11 +99,22 @@ class AnswerEvaluationResponse(BaseModel):
     feedback: str
     strengths: list[str]
     improvements: list[str]
+    skill_gap: SkillGapDiagnosis
 
 
 @app.get("/")
 def root():
     return {"message": "AI Interview System API is running"}
+
+
+@app.get("/dashboard", include_in_schema=False)
+def dashboard_page():
+    return FileResponse(Path(__file__).parent / "static" / "dashboard.html")
+
+
+@app.get("/dashboard/data", response_model=DashboardSummary)
+def dashboard_data(db: Session = Depends(get_db)):
+    return build_dashboard_summary(db)
 
 
 @app.get("/questions", response_model=list[QuestionResponse])
@@ -104,6 +140,67 @@ def create_question(payload: QuestionCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(question)
     return question
+
+
+@app.post(
+    "/questions/generate",
+    response_model=list[QuestionResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+def generate_interview_questions(
+    payload: QuestionGenerationRequest,
+    db: Session = Depends(get_db),
+):
+    role = payload.role.strip()
+    skills = []
+    seen_skills = set()
+    for submitted_skill in payload.skills:
+        skill = submitted_skill.strip()
+        normalized_skill = skill.casefold()
+        if skill and normalized_skill not in seen_skills:
+            skills.append(skill)
+            seen_skills.add(normalized_skill)
+    if not role or not skills:
+        raise HTTPException(
+            status_code=422,
+            detail="Role and at least one non-blank skill are required.",
+        )
+
+    try:
+        generated = generate_questions(
+            role=role,
+            skills=skills,
+            experience_years=payload.experience_years,
+            experience_summary=(
+                payload.experience_summary.strip()
+                if payload.experience_summary
+                and payload.experience_summary.strip()
+                else None
+            ),
+            question_count=payload.question_count,
+            db=db,
+        )
+    except LLMConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except (LLMProviderError, QuestionGenerationError) as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    questions = [
+        Question(
+            question=item.question.strip(),
+            skill=item.skill,
+            difficulty=item.difficulty,
+            competency=item.competency.strip(),
+            role=role,
+            reference_answer=item.reference_answer.strip(),
+        )
+        for item in generated
+    ]
+    db.add_all(questions)
+    db.commit()
+    for question in questions:
+        db.refresh(question)
+    return questions
 
 
 @app.post(
@@ -211,6 +308,7 @@ def evaluate_saved_answer(answer_id: int, db: Session = Depends(get_db)):
             competency=question.competency,
             reference_answer=question.reference_answer,
             candidate_answer=answer.answer_text,
+            db=db,
         )
     except EvaluationConfigurationError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -218,6 +316,10 @@ def evaluate_saved_answer(answer_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
     evaluation = result.as_result()
+    evaluation["skill_gap"] = diagnose_skill_gap(
+        competency=question.competency or question.skill or "Unspecified competency",
+        evaluation=result,
+    ).model_dump()
     assessment = (
         db.query(AnswerAssessment)
         .filter(AnswerAssessment.answer_id == answer.id)

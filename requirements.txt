@@ -3,4 +3,5 @@ uvicorn
 sqlalchemy
 pydantic
 google-genai
+openai
 python-dotenv
