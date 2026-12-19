@@ -112,6 +112,11 @@ def dashboard_page():
     return FileResponse(Path(__file__).parent / "static" / "dashboard.html")
 
 
+@app.get("/practice", include_in_schema=False)
+def practice_page():
+    return FileResponse(Path(__file__).parent / "static" / "practice.html")
+
+
 @app.get("/dashboard/data", response_model=DashboardSummary)
 def dashboard_data(db: Session = Depends(get_db)):
     return build_dashboard_summary(db)

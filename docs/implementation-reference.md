@@ -4,13 +4,15 @@ This document records the backend features implemented so far and the steps to t
 
 ## Current user flow
 
-The backend supports this sequence:
+The web UI at `http://127.0.0.1:8000/practice` guides a candidate through:
 
-1. Generate interview questions from a role, skills, and experience profile, or add questions manually.
-2. Start an interview session by role and skill.
-3. Fetch a question matching that role and skill.
-4. Save the candidate's answer.
-5. Ask the configured LLM provider to evaluate the saved answer and store the evaluation.
+1. Enter a role, one skill, experience, and question count.
+2. Generate questions and create an interview session.
+3. Answer generated questions one at a time.
+4. Save each answer, evaluate it with the configured provider, and review the rubric and explainable skill gap.
+5. View a session summary or return to the progress dashboard.
+
+The browser keeps the generated question list and in-progress session in page memory. A page refresh during a session returns to setup; already saved answers and evaluations remain in SQLite and are visible on the dashboard.
 
 ## Files and responsibilities
 
@@ -22,7 +24,8 @@ The backend supports this sequence:
 - [`backend/services/question_generator.py`](../backend/services/question_generator.py) — validates structured generated questions against the requested profile.
 - [`backend/services/llm_provider.py`](../backend/services/llm_provider.py) — configurable Gemini, Groq, and OpenRouter requests with call telemetry.
 - [`backend/services/dashboard_summary.py`](../backend/services/dashboard_summary.py) — aggregates existing interview and evaluation data for the dashboard.
-- [`backend/static/dashboard.html`](../backend/static/dashboard.html) — responsive dashboard page served by FastAPI.
+- [`backend/static/dashboard.html`](../backend/static/dashboard.html) — responsive progress dashboard and entry point for practice.
+- [`backend/static/practice.html`](../backend/static/practice.html) — guided setup, question, answer, feedback, and session-summary UI.
 - [`database/database.py`](../database/database.py) — SQLite engine and database-session dependency.
 - [`requirements.txt`](../requirements.txt) — Python dependencies, including the Gemini and OpenAI-compatible SDKs.
 - [`.env.example`](../.env.example) — template for local LLM provider configuration. Copy this to `.env` and add keys locally.
@@ -67,9 +70,15 @@ Open `http://127.0.0.1:8000/docs`. Use the IDs returned by the API; IDs may diff
 
 ### Dashboard — `GET /dashboard`
 
-Open `http://127.0.0.1:8000/dashboard` to view interview and answer totals, average overall score, needs-improvement count, competency averages, and recent evaluations. The page loads its data from `GET /dashboard/data`. Recent records are ordered by answer ID because the current answer model does not store timestamps.
+Open `http://127.0.0.1:8000/dashboard` to view interview and answer totals, average overall score, needs-improvement count, competency averages, and recent evaluations. Use **Start a practice interview** to open the guided flow. The dashboard loads its data from `GET /dashboard/data`. Recent records are ordered by answer ID because the current answer model does not store timestamps.
 
 The summary derives gap status from the rubric scores, so older assessments without a saved `skill_gap` field still appear. The page is read-only and uses the existing SQLite records.
+
+### Guided practice — `GET /practice`
+
+Open `http://127.0.0.1:8000/practice`, enter one skill, and choose the number of questions. The page calls `POST /questions/generate`, creates a matching session with `POST /interviews`, and submits each answer to `POST /answers` followed by `POST /answers/{answer_id}/evaluate`. It displays the five rubric dimensions, written feedback, strengths, improvements, and skill-gap rationale, then offers a session summary and a dashboard link.
+
+The form restricts each session to one skill because interview sessions and answer validation currently bind to a single skill. If evaluation fails after an answer is saved, the page keeps the answer ID in memory and offers a retry without creating a duplicate answer.
 
 ### Generate questions — `POST /questions/generate`
 
@@ -185,7 +194,8 @@ The automated tests use mocked provider responses; they do not require or verify
 
 ## Current limitations / not implemented yet
 
-- The dashboard is a basic static page; it does not yet include authentication, filters, charts over time, or personal account separation.
+- The dashboard and practice flow are static pages; they do not yet include authentication, filters, charts over time, or personal account separation.
+- In-progress browser state is not restored after a page refresh; completed answers and evaluations are persisted.
 - Question fetching is a first matching question by ID order; it does not yet track questions already asked or adapt difficulty.
 - Scores, feedback, and skill-gap thresholds are prototype rules, not calibrated hiring decisions or validated research findings. Review them with human-labelled examples.
 - No resume/job-description analysis, voice input, authentication, or participant study yet.

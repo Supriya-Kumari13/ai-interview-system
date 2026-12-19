@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Practice Interview</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #f4f6fb;
+        color: #172033;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-width: 320px; }
+      main { width: min(940px, calc(100% - 40px)); margin: 0 auto; padding: 32px 0 56px; }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 34px; }
+      h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 3vw, 2.2rem); letter-spacing: -0.04em; }
+      h2 { margin: 0; font-size: 1.2rem; }
+      p { color: #657087; line-height: 1.5; }
+      .subtitle { margin: 0; }
+      .site-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .site-nav a { padding: 9px 12px; border-radius: 9px; color: #44516a; text-decoration: none; font-weight: 650; }
+      .site-nav a:hover, .site-nav a[aria-current="page"] { color: #283593; background: #edf0ff; }
+      .panel { padding: clamp(20px, 4vw, 30px); background: white; border: 1px solid #e4e8f0; border-radius: 16px; box-shadow: 0 5px 20px rgb(22 34 61 / 4%); }
+      .intro { margin-bottom: 24px; }
+      .intro p { margin: 8px 0 0; }
+      .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 0; margin: 0 0 24px; list-style: none; }
+      .stepper li { display: flex; align-items: center; gap: 9px; color: #778198; font-size: 0.9rem; font-weight: 650; }
+      .step-number { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid #d6dbe6; border-radius: 50%; background: white; }
+      .stepper li[aria-current="step"] { color: #283593; }
+      .stepper li[aria-current="step"] .step-number { border-color: #3949ab; background: #3949ab; color: white; }
+      .view[hidden] { display: none; }
+      .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 24px; }
+      .field { display: grid; gap: 7px; }
+      .field.full { grid-column: 1 / -1; }
+      label { font-size: 0.92rem; font-weight: 650; }
+      input, textarea, select { width: 100%; border: 1px solid #cfd5e2; border-radius: 9px; padding: 11px 12px; color: #172033; background: white; font: inherit; }
+      input:focus, textarea:focus, select:focus { outline: 3px solid #c7d2fe; border-color: #536dfe; }
+      textarea { min-height: 180px; resize: vertical; line-height: 1.5; }
+      textarea:disabled { background: #f4f6fb; color: #657087; }
+      .hint { margin: 0; color: #778198; font-size: 0.82rem; }
+      button, .button-link { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; padding: 12px 17px; background: #3949ab; color: white; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+      button:hover, .button-link:hover { background: #283593; }
+      button:disabled { opacity: 0.6; cursor: wait; }
+      .secondary { border: 1px solid #d6dbe6; background: white; color: #34415b; }
+      .secondary:hover { background: #f4f6fb; }
+      .form-actions, .question-meta, .feedback-heading, .completion-actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+      .form-actions { margin-top: 22px; }
+      .message { margin: 18px 0 0; padding: 13px 15px; border-radius: 10px; color: #34415b; background: #edf2ff; }
+      .message.error { color: #991b1b; background: #fee2e2; }
+      .message[hidden] { display: none; }
+      .question-count { color: #536079; font-size: 0.92rem; font-weight: 700; }
+      .question-text { margin: 22px 0 12px; font-size: clamp(1.2rem, 2.6vw, 1.55rem); line-height: 1.45; }
+      .tag-row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .tag { display: inline-flex; align-items: center; border-radius: 99px; padding: 5px 10px; color: #3949ab; background: #edf0ff; font-size: 0.82rem; font-weight: 700; }
+      .answer-field { margin-top: 24px; }
+      .answer-field label { display: block; margin-bottom: 8px; }
+      .score-hero { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 20px 0; padding: 18px 20px; border-radius: 12px; background: #edf2ff; }
+      .score-hero span { color: #536079; font-weight: 650; }
+      .score-hero strong { font-size: 2rem; letter-spacing: -0.04em; }
+      .gap-panel { padding: 17px; border: 1px solid #e4e8f0; border-radius: 12px; }
+      .gap-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .status { display: inline-flex; align-items: center; border-radius: 99px; padding: 5px 10px; font-size: 0.78rem; font-weight: 750; text-transform: capitalize; }
+      .status-needs_improvement { color: #9a3412; background: #ffedd5; }
+      .status-developing { color: #854d0e; background: #fef9c3; }
+      .status-strong { color: #166534; background: #dcfce7; }
+      .gap-rationale { margin: 10px 0 0; }
+      .dimension-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin: 20px 0; }
+      .dimension-card { padding: 13px; border: 1px solid #e4e8f0; border-radius: 10px; }
+      .dimension-card span { display: block; color: #68748a; font-size: 0.82rem; }
+      .dimension-card strong { display: block; margin-top: 7px; font-size: 1.3rem; }
+      .feedback-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+      .feedback-block { padding: 16px; border-radius: 12px; background: #f7f8fc; }
+      .feedback-block h3 { margin: 0 0 10px; font-size: 1rem; }
+      .feedback-block p { margin: 0; white-space: pre-wrap; }
+      .feedback-block ul { margin: 0; padding-left: 20px; color: #536079; line-height: 1.6; }
+      .summary-list { display: grid; gap: 12px; margin: 20px 0; padding: 0; list-style: none; }
+      .summary-item { padding: 15px; border: 1px solid #e4e8f0; border-radius: 11px; }
+      .summary-item p { margin: 8px 0 0; }
+      .small-score { font-weight: 750; white-space: nowrap; }
+      footer { margin-top: 20px; color: #8892a4; font-size: 0.82rem; line-height: 1.5; }
+      @media (max-width: 640px) {
+        main { width: min(100% - 24px, 940px); padding-top: 22px; }
+        header { align-items: flex-start; flex-direction: column; margin-bottom: 26px; }
+        .stepper { grid-template-columns: repeat(2, 1fr); row-gap: 14px; }
+        .form-grid, .feedback-grid { grid-template-columns: 1fr; }
+        .field.full { grid-column: auto; }
+        .form-actions > button, .form-actions > a, .completion-actions > button, .completion-actions > a { width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Practice Interview</h1>
+          <p class="subtitle">Practice one skill at a time and get explainable feedback.</p>
+        </div>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="/dashboard">Dashboard</a>
+          <a id="practice-nav" href="#practice" aria-current="page">Practice interview</a>
+        </nav>
+      </header>
+
+      <ol class="stepper" aria-label="Interview steps">
+        <li data-step="setup" aria-current="step"><span class="step-number">1</span>Setup</li>
+        <li data-step="practice"><span class="step-number">2</span>Answer</li>
+        <li data-step="feedback"><span class="step-number">3</span>Feedback</li>
+        <li data-step="complete"><span class="step-number">4</span>Summary</li>
+      </ol>
+
+      <section id="setup-view" class="view panel" aria-labelledby="setup-title">
+        <div class="intro">
+          <h2 id="setup-title">Set up your practice</h2>
+          <p>Choose one skill for this session. We’ll generate questions, save your answers, and evaluate them using the interview rubric.</p>
+        </div>
+        <form id="setup-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="role">Target role</label>
+              <input id="role" name="role" maxlength="120" placeholder="e.g. Backend developer" required />
+            </div>
+            <div class="field">
+              <label for="skill">Skill to practice</label>
+              <input id="skill" name="skill" maxlength="80" placeholder="e.g. Python" required />
+            </div>
+            <div class="field">
+              <label for="experience-years">Years of experience</label>
+              <input id="experience-years" name="experience_years" type="number" min="0" max="50" step="0.5" value="0" required />
+            </div>
+            <div class="field">
+              <label for="question-count">Number of questions</label>
+              <select id="question-count" name="question_count">
+                <option value="1">1 question</option>
+                <option value="2">2 questions</option>
+                <option value="3" selected>3 questions</option>
+                <option value="5">5 questions</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="experience-summary">Experience summary <span class="hint">(optional)</span></label>
+              <textarea id="experience-summary" name="experience_summary" maxlength="2000" rows="3" placeholder="Mention relevant projects or experience to personalize your questions."></textarea>
+            </div>
+          </div>
+          <div id="setup-status" class="message" role="status" aria-live="polite" hidden></div>
+          <div class="form-actions">
+            <a class="button-link secondary" href="/dashboard">Back to dashboard</a>
+            <button id="generate-button" type="submit">Generate questions</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="practice-view" class="view panel" aria-labelledby="question-title" hidden>
+        <div class="question-meta">
+          <span id="question-count-label" class="question-count"></span>
+          <div id="question-tags" class="tag-row"></div>
+        </div>
+        <h2 id="question-title" class="question-text"></h2>
+        <form id="answer-form">
+          <div class="answer-field">
+            <label for="candidate-answer">Your answer</label>
+            <textarea id="candidate-answer" name="answer_text" minlength="1" maxlength="10000" placeholder="Write your answer here. Include your reasoning and relevant examples." required></textarea>
+            <p class="hint">Your answer is saved before evaluation, so you can retry evaluation if the provider is temporarily unavailable.</p>
+          </div>
+          <div id="practice-status" class="message" role="status" aria-live="polite" hidden></div>
+          <div class="form-actions">
+            <button id="submit-answer-button" type="submit">Save answer and get feedback</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="feedback-view" class="view panel" aria-labelledby="feedback-title" hidden>
+        <div class="feedback-heading">
+          <div>
+            <h2 id="feedback-title">Answer feedback</h2>
+            <p id="feedback-question" class="subtitle"></p>
+          </div>
+          <span id="feedback-competency" class="tag"></span>
+        </div>
+        <div class="score-hero">
+          <span>Overall answer score</span>
+          <strong id="overall-score"></strong>
+        </div>
+        <div class="gap-panel">
+          <div class="gap-title">
+            <h3 id="gap-competency"></h3>
+            <span id="gap-status" class="status"></span>
+            <strong id="gap-average"></strong>
+          </div>
+          <p id="gap-rationale" class="gap-rationale"></p>
+          <p id="gap-low-dimensions" class="hint"></p>
+        </div>
+        <div id="dimension-grid" class="dimension-grid" aria-label="Rubric scores"></div>
+        <div class="feedback-block">
+          <h3>Evaluator feedback</h3>
+          <p id="written-feedback"></p>
+        </div>
+        <div class="feedback-grid">
+          <div class="feedback-block">
+            <h3>Strengths</h3>
+            <ul id="strength-list"></ul>
+          </div>
+          <div class="feedback-block">
+            <h3>Suggested improvements</h3>
+            <ul id="improvement-list"></ul>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button id="next-question-button" type="button">Next question</button>
+        </div>
+      </section>
+
+      <section id="complete-view" class="view panel" aria-labelledby="complete-title" hidden>
+        <div class="intro">
+          <h2 id="complete-title">Practice session complete</h2>
+          <p id="completion-message"></p>
+        </div>
+        <div class="score-hero">
+          <span>Average overall score</span>
+          <strong id="session-average"></strong>
+        </div>
+        <h3>Question results</h3>
+        <ul id="session-results" class="summary-list"></ul>
+        <div class="completion-actions">
+          <a class="button-link" href="/dashboard">View progress dashboard</a>
+          <button id="another-session-button" class="secondary" type="button">Start another session</button>
+        </div>
+      </section>
+
+      <footer>
+        Scores and skill-gap thresholds are prototype guidance, not validated hiring decisions. Practice data is stored in this local prototype database.
+      </footer>
+    </main>
+
+    <script>
+      const state = {
+        interviewId: null,
+        role: "",
+        skill: "",
+        questions: [],
+        questionIndex: 0,
+        answerId: null,
+        answerText: "",
+        evaluations: [],
+        currentEvaluation: null,
+        completed: false,
+      };
+
+      const viewIds = ["setup-view", "practice-view", "feedback-view", "complete-view"];
+      const rubricDimensions = [
+        ["correctness_score", "Correctness"],
+        ["completeness_score", "Completeness"],
+        ["relevance_score", "Relevance"],
+        ["clarity_score", "Clarity"],
+        ["technical_terminology_score", "Technical terminology"],
+      ];
+
+      function textElement(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        element.textContent = text;
+        return element;
+      }
+
+      function showView(viewId) {
+        for (const id of viewIds) {
+          document.getElementById(id).hidden = id !== viewId;
+        }
+        const activeStep = viewId.replace("-view", "");
+        for (const step of document.querySelectorAll("[data-step]")) {
+          if (step.dataset.step === activeStep) {
+            step.setAttribute("aria-current", "step");
+          } else {
+            step.removeAttribute("aria-current");
+          }
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function setMessage(elementId, message, isError = false) {
+        const element = document.getElementById(elementId);
+        element.textContent = message;
+        element.className = isError ? "message error" : "message";
+        element.hidden = false;
+      }
+
+      function hideMessage(elementId) {
+        document.getElementById(elementId).hidden = true;
+      }
+
+      async function apiRequest(path, options = {}) {
+        let response;
+        try {
+          response = await fetch(path, {
+            ...options,
+            headers: {
+              "Content-Type": "application/json",
+              ...(options.headers || {}),
+            },
+          });
+        } catch {
+          throw new Error("Could not reach the backend. Check that the server is running and try again.");
+        }
+
+        let payload = null;
+        try {
+          payload = await response.json();
+        } catch {
+          payload = null;
+        }
+        if (!response.ok) {
+          const detail = payload?.detail;
+          const message = Array.isArray(detail)
+            ? detail.map((item) => item.msg || "Invalid input").join(" ")
+            : typeof detail === "string"
+              ? detail
+              : `The request failed (HTTP ${response.status}).`;
+          throw new Error(message);
+        }
+        return payload;
+      }
+
+      async function startPractice(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+
+        const button = document.getElementById("generate-button");
+        button.disabled = true;
+        hideMessage("setup-status");
+        setMessage("setup-status", "Generating questions and preparing your session…");
+        try {
+          const role = document.getElementById("role").value.trim();
+          const skill = document.getElementById("skill").value.trim();
+          const experienceYears = Number(document.getElementById("experience-years").value);
+          const experienceSummary = document.getElementById("experience-summary").value.trim();
+          const questionCount = Number(document.getElementById("question-count").value);
+          if (!role || !skill) throw new Error("Enter both a target role and one skill.");
+
+          const questions = await apiRequest("/questions/generate", {
+            method: "POST",
+            body: JSON.stringify({
+              role,
+              skills: [skill],
+              experience_years: experienceYears,
+              experience_summary: experienceSummary || null,
+              question_count: questionCount,
+            }),
+          });
+          if (!Array.isArray(questions) || questions.length === 0) {
+            throw new Error("The provider returned no questions. Please try again.");
+          }
+          if (questions.some((question) => question.skill.toLowerCase() !== skill.toLowerCase())) {
+            throw new Error("Generated questions did not match the selected skill. Please try again.");
+          }
+
+          const interview = await apiRequest("/interviews", {
+            method: "POST",
+            body: JSON.stringify({ role, skill }),
+          });
+          state.interviewId = interview.id;
+          state.role = role;
+          state.skill = skill;
+          state.questions = questions;
+          state.questionIndex = 0;
+          state.answerId = null;
+          state.answerText = "";
+          state.evaluations = [];
+          state.currentEvaluation = null;
+          state.completed = false;
+          renderQuestion();
+          showView("practice-view");
+        } catch (error) {
+          setMessage("setup-status", error.message, true);
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      function renderQuestion() {
+        const question = state.questions[state.questionIndex];
+        document.getElementById("question-count-label").textContent =
+          `Question ${state.questionIndex + 1} of ${state.questions.length}`;
+        document.getElementById("question-title").textContent = question.question;
+        const tags = document.getElementById("question-tags");
+        tags.replaceChildren(
+          textElement("span", "tag", question.competency || state.skill),
+          textElement("span", "tag", question.difficulty)
+        );
+        const answer = document.getElementById("candidate-answer");
+        answer.value = state.answerText;
+        answer.disabled = Boolean(state.answerId);
+        const submitButton = document.getElementById("submit-answer-button");
+        submitButton.textContent = state.answerId
+          ? "Retry evaluation"
+          : "Save answer and get feedback";
+        hideMessage("practice-status");
+      }
+
+      async function submitAnswer(event) {
+        event.preventDefault();
+        const answerText = document.getElementById("candidate-answer").value.trim();
+        if (!state.answerId && !answerText) {
+          setMessage("practice-status", "Write an answer before continuing.", true);
+          return;
+        }
+
+        const button = document.getElementById("submit-answer-button");
+        button.disabled = true;
+        try {
+          if (!state.answerId) {
+            const question = state.questions[state.questionIndex];
+            const savedAnswer = await apiRequest("/answers", {
+              method: "POST",
+              body: JSON.stringify({
+                interview_id: state.interviewId,
+                question_id: question.id,
+                answer_text: answerText,
+              }),
+            });
+            state.answerId = savedAnswer.id;
+            state.answerText = answerText;
+            document.getElementById("candidate-answer").disabled = true;
+          }
+
+          setMessage("practice-status", "Answer saved. Evaluating it against the rubric…");
+          const evaluation = await apiRequest(`/answers/${state.answerId}/evaluate`, {
+            method: "POST",
+          });
+          state.currentEvaluation = evaluation;
+          state.evaluations.push(evaluation);
+          renderFeedback(evaluation);
+          showView("feedback-view");
+        } catch (error) {
+          setMessage("practice-status", error.message, true);
+          button.textContent = state.answerId ? "Retry evaluation" : "Save answer and get feedback";
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      function renderList(elementId, items, emptyText) {
+        const list = document.getElementById(elementId);
+        list.replaceChildren();
+        const values = items.length ? items : [emptyText];
+        for (const value of values) {
+          list.append(textElement("li", "", value));
+        }
+      }
+
+      function renderFeedback(evaluation) {
+        const question = state.questions[state.questionIndex];
+        const gap = evaluation.skill_gap;
+        document.getElementById("feedback-question").textContent = question.question;
+        document.getElementById("feedback-competency").textContent = gap.competency;
+        document.getElementById("overall-score").textContent = `${evaluation.overall_score} / 100`;
+        document.getElementById("gap-competency").textContent = gap.competency;
+        document.getElementById("gap-average").textContent = `${gap.average_score.toFixed(2)} / 5`;
+        document.getElementById("gap-rationale").textContent = gap.rationale;
+        document.getElementById("gap-status").className = `status status-${gap.status}`;
+        document.getElementById("gap-status").textContent = gap.status.replaceAll("_", " ");
+        const lowDimensions = Object.entries(gap.low_scoring_dimensions)
+          .map(([dimension, score]) => `${dimension}: ${score}/5`);
+        document.getElementById("gap-low-dimensions").textContent =
+          lowDimensions.length
+            ? `Dimensions to improve: ${lowDimensions.join(", ")}`
+            : "No rubric dimensions scored below 3/5.";
+
+        const dimensionGrid = document.getElementById("dimension-grid");
+        dimensionGrid.replaceChildren();
+        for (const [field, label] of rubricDimensions) {
+          const card = document.createElement("div");
+          card.className = "dimension-card";
+          card.append(
+            textElement("span", "", label),
+            textElement("strong", "", `${evaluation[field]} / 5`)
+          );
+          dimensionGrid.append(card);
+        }
+
+        document.getElementById("written-feedback").textContent = evaluation.feedback;
+        renderList("strength-list", evaluation.strengths, "No strengths were listed.");
+        renderList("improvement-list", evaluation.improvements, "No improvements were listed.");
+        const nextButton = document.getElementById("next-question-button");
+        nextButton.textContent = state.questionIndex + 1 < state.questions.length
+          ? "Next question"
+          : "View session summary";
+      }
+
+      function renderCompletion() {
+        const average = state.evaluations.reduce(
+          (total, evaluation) => total + evaluation.overall_score,
+          0
+        ) / state.evaluations.length;
+        document.getElementById("completion-message").textContent =
+          `${state.role} · ${state.skill} · ${state.evaluations.length} question(s) evaluated`;
+        document.getElementById("session-average").textContent = `${average.toFixed(1)} / 100`;
+
+        const list = document.getElementById("session-results");
+        list.replaceChildren();
+        state.evaluations.forEach((evaluation, index) => {
+          const question = state.questions[index];
+          const item = document.createElement("li");
+          item.className = "summary-item";
+          const heading = document.createElement("div");
+          heading.className = "question-meta";
+          heading.append(
+            textElement("strong", "", `Question ${index + 1}: ${question.competency || state.skill}`),
+            textElement("span", "small-score", `${evaluation.overall_score} / 100`)
+          );
+          item.append(
+            heading,
+            textElement("p", "", question.question),
+            textElement("p", "", `Skill gap: ${evaluation.skill_gap.status} (${evaluation.skill_gap.average_score.toFixed(2)} / 5)`)
+          );
+          list.append(item);
+        });
+      }
+
+      function resumePractice() {
+        if (!state.interviewId) {
+          showView("setup-view");
+        } else if (state.completed) {
+          showView("complete-view");
+        } else if (state.currentEvaluation) {
+          showView("feedback-view");
+        } else {
+          showView("practice-view");
+        }
+      }
+
+      document.getElementById("setup-form").addEventListener("submit", startPractice);
+      document.getElementById("answer-form").addEventListener("submit", submitAnswer);
+      document.getElementById("practice-nav").addEventListener("click", (event) => {
+        event.preventDefault();
+        resumePractice();
+      });
+      document.getElementById("next-question-button").addEventListener("click", () => {
+        if (state.questionIndex + 1 < state.questions.length) {
+          state.questionIndex += 1;
+          state.answerId = null;
+          state.answerText = "";
+          state.currentEvaluation = null;
+          renderQuestion();
+          showView("practice-view");
+          return;
+        }
+        state.completed = true;
+        renderCompletion();
+        showView("complete-view");
+      });
+      document.getElementById("another-session-button").addEventListener("click", () => {
+        window.location.reload();
+      });
+    </script>
+  </body>
+</html>

@@ -17,6 +17,7 @@ The backend is built with FastAPI and Uvicorn. The current API root endpoint is 
 
 - `GET /` - Returns the API status message
 - `GET /dashboard` - Opens the interview progress dashboard
+- `GET /practice` - Opens the guided practice interview UI
 - `GET /dashboard/data` - Returns dashboard metrics as JSON
 - API documentation: `http://127.0.0.1:8000/docs`
 
@@ -71,6 +72,8 @@ Default backend URLs:
 - API: `http://127.0.0.1:8000`
 - Swagger UI: `http://127.0.0.1:8000/docs`
 - ReDoc: `http://127.0.0.1:8000/redoc`
+- User dashboard: `http://127.0.0.1:8000/dashboard`
+- Practice interview: `http://127.0.0.1:8000/practice`
 
 ## Evaluate an Answer
 
@@ -80,7 +83,7 @@ Default backend URLs:
 
 ## Development Status
 
-The FastAPI and SQLite backend, configurable LLM evaluation, question generation, explainable skill-gap diagnosis, call telemetry, and a basic dashboard are implemented. A richer frontend is in progress.
+The FastAPI and SQLite backend, configurable LLM evaluation, question generation, explainable skill-gap diagnosis, call telemetry, a progress dashboard, and a guided single-skill practice flow are implemented.
 
 ## Planned Features
 
